@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visited Websites</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .overflow-container {
+            word-break: break-word;
+            white-space: normal;
+            overflow-wrap: break-word;
+            min-width: fit-content;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex justify-center items-center min-h-screen">
+    <div class="w-full max-w-3xl p-6 bg-white shadow-md rounded-lg relative flex flex-col">
+        <button onclick="logout()" class="absolute top-4 right-4 bg-red-500 text-white px-4 py-2 rounded">Logout</button>
+        <h1 class="text-2xl font-semibold mb-4 text-center">Visited Websites</h1>
+        <button onclick="goBack()" class="absolute top-4 left-4 bg-blue-500 text-white px-4 py-2 rounded">Back</button>
+
+        <div class="flex justify-center gap-4 mb-4">
+            <button id="btn-all" onclick="setCategory('all')" class="bg-blue-500 text-white px-4 py-2 rounded">All</button>
+            <button id="btn-porn" onclick="setCategory('porn')" class="bg-gray-500 text-white px-4 py-2 rounded">Porn</button>
+        </div>
+
+        <div id="websitesList" class="overflow-y-auto max-h-[70vh] space-y-2 border p-2 rounded bg-gray-50"></div>
+        <div id="pagination-controls" class="flex justify-center mt-4 gap-4"></div>
+    </div>
+
+    <script>
+        let selectedCategory = "all";
+        let currentPage = 1;
+        let totalPages = 1;
+
+        function goBack() {
+            window.location.href = "/admin";
+        }
+
+        function setCategory(category) {
+            selectedCategory = category;
+            currentPage = 1;
+            fetchVisitedWebsites();
+            updateCategoryButtons();
+        }
+
+        function updateCategoryButtons() {
+            document.getElementById("btn-all").classList.toggle("bg-blue-700", selectedCategory === "all");
+            document.getElementById("btn-porn").classList.toggle("bg-gray-700", selectedCategory === "porn");
+        }
+
+        async function fetchVisitedWebsites() {
+    const res = await fetch(
+      `/visited-websites/logs?page=${currentPage}&category=${selectedCategory}`
+    );
+    const data = await res.json();
+    totalPages = data.totalPages;
+    displayVisitedWebsites(data.logs);
+  }
+
+        function displayVisitedWebsites(logs) {
+            const container = document.getElementById("websitesList");
+            container.innerHTML = "";
+
+            logs.forEach(entry => {
+                container.innerHTML += `
+                    <div class="p-4 bg-gray-200 rounded flex justify-between items-center overflow-container">
+                        <div>
+                            <p class="font-semibold">${entry.url}</p>
+                            <p class="text-sm text-gray-600">${new Date(entry.timestamp).toLocaleString()}</p>
+                            <p class="text-sm text-gray-500">Session ID: ${entry.sessionId}</p>
+                        </div>
+                        <button onclick="manageSession('${entry.sessionId}')" class="bg-blue-500 text-white px-3 py-1 rounded">Manage Session</button>
+                    </div>
+                `;
+            });
+
+            updatePaginationControls();
+        }
+
+        function updatePaginationControls() {
+            document.getElementById("pagination-controls").innerHTML = `
+                <button onclick="changePage(-1)" ${currentPage === 1 ? "disabled" : ""} class="px-4 py-2 bg-gray-300 rounded">Previous</button>
+                <span class="mx-2 text-lg font-semibold">Page ${currentPage} of ${totalPages || 1}</span>
+                <button onclick="changePage(1)" ${currentPage === totalPages ? "disabled" : ""} class="px-4 py-2 bg-gray-300 rounded">Next</button>
+            `;
+        }
+
+        function changePage(direction) {
+            if ((direction === -1 && currentPage > 1) || (direction === 1 && currentPage < totalPages)) {
+                currentPage += direction;
+                fetchVisitedWebsites();
+            }
+        }
+
+        function manageSession(sessionId) {
+            window.location.href = `/admin/session?id=${sessionId}`;
+        }
+
+        fetchVisitedWebsites();
+  setInterval(fetchVisitedWebsites, 5000);
+    </script>
+</body>
+</html>
